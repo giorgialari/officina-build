@@ -505,11 +505,14 @@ def test_windows_stampa_cosa_dicono_i_registri_della_versione_di_prima_sugli_agg
     s = (pathlib.Path(__file__).resolve().parent.parent / "scripts" / "collaudo-windows.ps1").read_text(encoding="utf-8")
     assert "NOTA log:" in s and "nessuna riga sugli aggiornamenti" in s
     assert s.index("NOTA log:") < s.index("NOTA: aggiornamento dall'app fermo.")
-def test_collaudo_aggiorna_dalla_1032_1033_e_1034():
+def test_le_versioni_in_uso_sono_un_elenco_di_versioni():
+    # Dal 2/12/2026: si collauda l'aggiornamento solo dalle versioni davvero in uso (oggi 1.0.63 in su); le prove sulla
+    # migrazione dalle 1.0.32-1.0.37 sono uscite con il codice che le gestiva.
     import json
+    import re
 
     versioni = json.loads((Path(__file__).resolve().parents[1] / "versioni-in-uso.json").read_text())
-    assert versioni == ["1.0.32", "1.0.35", "1.0.37"]
+    assert versioni and all(re.fullmatch(r"1\.0\.\d+", v) for v in versioni)
 
 
 def test_il_collaudo_controlla_il_pulsante_sulla_pagina_rimasta_aperta():
@@ -523,18 +526,6 @@ def test_il_collaudo_controlla_il_pulsante_sulla_pagina_rimasta_aperta():
     for script in (mac, win):
         assert "--pulsante-aggiornamento" in script and "AI_BRAIN_AGGIORNA_OGNI" in script
         assert "feed.py" in script
-
-
-def test_il_collaudo_della_migrazione_distingue_1032_fino_a_1037():
-    mac = (SCRIPT / "collaudo-mac.sh").read_text(encoding="utf-8")
-    win = (SCRIPT / "collaudo-windows.ps1").read_text(encoding="utf-8")
-    assert '1.0.32|1.0.33|1.0.34|1.0.35|1.0.36|1.0.37' in mac and '$SUPPORTO/Memdoria' in mac
-    assert 'NOME_V="Memdoria-AI-Brain"' in mac
-    assert 'NOME_V="Memdoria AI Brain"' in mac
-    assert "$HOME/.config/memdoria-ai-brain/token" in mac and "mcp_servers.memdoria-ai-brain" in mac
-    assert "@('1.0.32', '1.0.33', '1.0.34', '1.0.35', '1.0.36', '1.0.37')" in win and '$Local\\Memdoria"' in win
-    assert "$nomeVecchio = if ($separata) { 'Memdoria' } else { 'Memdoria-AI-Brain' }" in win
-    assert 'memdoria-ai-brain\\token' in win and 'mcp_servers\\.memdoria-ai-brain' in win
 
 
 def test_il_mac_riconosce_l_aggiornamento_sul_percorso_esistente_e_rifiuta_due_app():
@@ -584,13 +575,6 @@ def test_mac_chiede_il_collegamento_dei_dati_1032_solo_se_si_parte_dalla_1032():
     assert 'trasloco fatto: Memdoria e' in mac
 
 
-def test_mac_non_esige_collegamenti_da_1034_ne_codex_se_non_installato():
-    mac = (SCRIPT / "collaudo-mac.sh").read_text(encoding="utf-8")
-    assert 'if [ "$VER_V" = 1.0.34 ] || [ "$VER_V" = 1.0.35 ] || [ "$VER_V" = 1.0.36 ] || [ "$VER_V" = 1.0.37 ]; then' in mac
-    assert 'dalla 1.0.34 conserva il nome senza trattini' in mac
-    assert '[ -f "$HOME/.codex/config.toml" ]' in mac
-
-
 def test_windows_controlla_codex_solo_se_installato():
     win = (SCRIPT / "collaudo-windows.ps1").read_text(encoding="utf-8")
     assert 'if (Test-Path "$env:USERPROFILE\\.codex\\config.toml")' in win
@@ -600,7 +584,6 @@ def test_windows_controlla_motore_e_pagina_alla_prima_riapertura_dopo_tutti_gli_
     win = (SCRIPT / "collaudo-windows.ps1").read_text(encoding="utf-8")
     assert 'Avvia-Controllo-Motore' in win
     assert '--server-in-riavvio' in win
-    assert "@('1.0.32', '1.0.33', '1.0.34', '1.0.35', '1.0.36', '1.0.37')" in win
     assert '$pidVecchi' in win and '$nuovoTray' in win
     assert 'VERSION' in win and '$versioneNuova' in win
     assert '$osservaMotore = Avvia-Controllo-Motore' in win

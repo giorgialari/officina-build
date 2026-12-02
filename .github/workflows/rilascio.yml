@@ -158,7 +158,7 @@ jobs:
         if (-not (Test-Path "C:\VulkanSDK\$v\Bin\glslc.exe")) { Write-Host '::error::Vulkan SDK non installato'; exit 1 }
         "VULKAN_SDK=C:\VulkanSDK\$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
         "C:\VulkanSDK\$v\Bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      if: ${{ steps.inst.outputs.cache-hit != 'true' && matrix.nome == 'nuovo' }}
+      if: ${{ steps.inst.outputs.cache-hit != 'true' }}
     - name: App e impronte
       shell: powershell
       working-directory: codice
@@ -717,7 +717,9 @@ jobs:
         name: registri-cifrati-rilascio-mac
         path: ${{ runner.temp }}/riservato/*.cms
         retention-days: 3
-    if: ${{ !inputs.solo_collaudo && needs.esito-collaudi.result == 'success' }}
+    # Dalla 1.0.63 il Mac si firma con il certificato Apple che sta solo sul Mac di Giorgia (build-mac.sh release, poi
+    # scarica-e-pubblica.sh con MAC_DMG): qui si costruisce solo se la variabile del repo MAC_FIRMA_SU_GITHUB è 1.
+    if: ${{ !inputs.solo_collaudo && needs.esito-collaudi.result == 'success' && vars.MAC_FIRMA_SU_GITHUB == '1' }}
   server:
     name: Rilascio · immagine server ${{ matrix.arch }} firmata
     needs:
@@ -797,9 +799,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - run: |
-        echo "Windows, Mac e server costruiti e firmati."
-        echo "Per metterli online, sul tuo Mac: scripts/scarica-e-pubblica.sh ${{ github.run_id }} <cartella di ai-brain>"
-    if: ${{ !inputs.solo_collaudo }}
+        echo "Windows e server costruiti e firmati."
+        echo "Il Mac sul tuo Mac: bash deploy/mac/build-mac.sh release (firma e autenticazione Apple), poi"
+        echo "MAC_DMG=<dmg> scripts/scarica-e-pubblica.sh ${{ github.run_id }} <cartella di ai-brain>"
+    if: ${{ always() && !inputs.solo_collaudo && needs.windows.result == 'success' && needs.server.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.mac.result) }}
   esito-collaudi:
     name: Esito di tutti i collaudi
     needs:
