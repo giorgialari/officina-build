@@ -376,6 +376,8 @@ jobs:
         # Le versioni di prima cercano la chiave sempre nello stesso posto: ce la mettiamo (quella di prova, di questa corsa)
         [ -d "$RUNNER_TEMP/pagine" ] || unset AI_BRAIN_PAGINE
         mkdir -p "$HOME/.config/ai-brain-licenze" && cp "$AI_BRAIN_CHIAVE_LICENZE" "$HOME/.config/ai-brain-licenze/chiave-privata.pem"
+        # Versioni di prima (2/12/2026): llama-server senza la pagina web scaricata da HF, che non combacia piu' con b11429
+        grep -q LLAMA_USE_PREBUILT_UI codice/deploy/mac/build-mac.sh || sed -i '' 's/-DLLAMA_BUILD_SERVER=ON/-DLLAMA_BUILD_SERVER=ON -DLLAMA_USE_PREBUILT_UI=OFF/' codice/deploy/mac/build-mac.sh
         scripts/riservato.sh dmg codice 'dmg|Pronto' -- bash deploy/mac/build-mac.sh release
       if: ${{ steps.inst.outputs.cache-hit != 'true' }}
     - name: L'installer nella cartella «pronto» (cache e allegato)
@@ -693,6 +695,8 @@ jobs:
         umask 077; printf '%s\n' "$CHIAVE_FIRMA" > "$RUNNER_TEMP/firma.pem"
         export AI_BRAIN_CHIAVE_LICENZE="$RUNNER_TEMP/firma.pem"
         esito=0
+        # Versioni di prima (2/12/2026): llama-server senza la pagina web scaricata da HF, che non combacia piu' con b11429
+        grep -q LLAMA_USE_PREBUILT_UI codice/deploy/mac/build-mac.sh || sed -i '' 's/-DLLAMA_BUILD_SERVER=ON/-DLLAMA_BUILD_SERVER=ON -DLLAMA_USE_PREBUILT_UI=OFF/' codice/deploy/mac/build-mac.sh
         scripts/riservato.sh dmg codice 'dmg|Pronto' -- bash deploy/mac/build-mac.sh release || esito=$?
         rm -f "$RUNNER_TEMP/firma.pem"
         exit $esito
