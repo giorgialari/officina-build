@@ -163,7 +163,14 @@ controlla_nome_dock() {  # LaunchServices: aspetta l'istanza FINALE dopo migrazi
 import os, plistlib, re, sys
 blocchi = re.split(r"(?m)^\s*\d+\)\s+", sys.stdin.read())
 app = [b for b in blocchi if "bundleID=\"it.aibrain.app\"" in b]
-if len(app) != 1 or not app[0].startswith("\"Memdoria AI Brain\"") or "bundle path=\"/Applications/Memdoria AI Brain.app\"" not in app[0]:
+# Dalla 1.0.67 lo avviatore apre la icona come processo a sé (posix_spawn, bin/Memdoria) ed esce: su macOS 26 con execv
+# la icona non compariva. Allora la istanza finale è la icona «Memdoria» col Python della app in Applicazioni.
+icona = [b for b in blocchi if b.startswith("\"Memdoria\"") and "executable path=\"/Applications/Memdoria AI Brain.app/Contents/Resources/runtime/python/bin/Memdoria\"" in b and "type=\"UIElement\"" in b]
+if len(app) == 1 and app[0].startswith("\"Memdoria AI Brain\"") and "bundle path=\"/Applications/Memdoria AI Brain.app\"" in app[0]:
+    pass
+elif not app and len(icona) == 1:
+    app = icona
+else:
     sys.exit(1)
 pid = re.search(r"pid = (\d+)", app[0])
 if not pid: sys.exit(1)
