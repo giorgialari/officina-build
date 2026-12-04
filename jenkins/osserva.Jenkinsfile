@@ -1,14 +1,10 @@
-// Guarda main di memdoria (job memdoria-osserva-main): parte col webhook di GitHub a ogni push su memdoria (e una volta l'ora
-// se un webhook si perde); se è cambiata
+// Guarda main di memdoria (job memdoria-osserva-main): parte col webhook di GitHub a ogni push su memdoria; se è cambiata
 // la versione (file VERSION), lancia memdoria-rilascio-officina per quel commit con SOLO_COLLAUDO spento: collaudo e
 // pacchetti firmati su officina-build. Un push senza versione nuova non lancia niente. La prima corsa si segna la versione
 // che c'è e basta. L'ultima versione lanciata sta in ultima-versione.txt, nella cartella di lavoro del job.
 pipeline {
     agent { label 'built-in' }
-    triggers {
-        githubPush()
-        pollSCM('H * * * *')
-    }
+    triggers { githubPush() }
     options {
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20'))
